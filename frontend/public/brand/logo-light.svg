@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 64">
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="#162C46" stroke="#536980" stroke-width="2"/><path d="M17 40V23a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v6M17 28h30M24 15v8m16-8v8" fill="none" stroke="#F6F5F1" stroke-width="3.5" stroke-linecap="round"/><path d="m34 38 5 5 11-12" fill="none" stroke="#E89555" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 46c7-3 13-2 18 2 5-4 11-5 18-2v5c-7-2-13-1-18 3-5-4-11-5-18-3z" fill="#F6F5F1"/>
+  <text x="77" y="43" fill="#F6F5F1" font-family="Segoe UI,Arial,sans-serif" font-size="34" font-weight="700">Campus<tspan fill="#F0A975">Présence</tspan></text>
+</svg>

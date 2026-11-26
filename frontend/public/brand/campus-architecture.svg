@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 510" fill="none">
+  <defs>
+    <pattern id="paper" width="34" height="34" patternUnits="userSpaceOnUse">
+      <path d="M34 0H0v34" stroke="#829BB4" stroke-opacity=".15"/>
+    </pattern>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="510" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4B657F" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#0E2138" stop-opacity=".82"/>
+    </linearGradient>
+    <g id="window">
+      <path d="M0 112V35C0 15 15 0 35 0s35 15 35 35v77M9 112V35a26 26 0 0 1 52 0v77M35 9v103M9 50h52"/>
+    </g>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h720v510H0z"/>
+  <circle cx="575" cy="178" r="137" stroke="#C96A2B" stroke-opacity=".4"/>
+  <circle cx="575" cy="178" r="105" stroke="#C96A2B" stroke-opacity=".22"/>
+  <path d="M30 510V282l171-53v281m305 0V225l184 64v221M173 510V238l187-83 183 83v272" fill="url(#wall)" stroke="#92ACC6" stroke-width="1.5" stroke-opacity=".55"/>
+  <path d="m157 241 203-100 200 100M173 251h370M173 269h370M201 294h305M201 470h305M30 312l143-39m370 0 147 46M30 471h143m370 0h147M0 488h720M0 501h720" stroke="#92ACC6" stroke-opacity=".57"/>
+  <path d="M360 141V92h46l-12 12 12 12h-46m-52 394V342a52 52 0 1 1 104 0v168M318 510V343a42 42 0 1 1 84 0v167" stroke="#E89555" stroke-width="1.5" stroke-opacity=".65"/>
+  <g stroke="#92ACC6" stroke-opacity=".49">
+    <use href="#window" x="215" y="318"/>
+    <use href="#window" x="437" y="318"/>
+    <use href="#window" transform="translate(68 331) scale(.85 1)"/>
+    <use href="#window" transform="translate(594 331) scale(.85 1)"/>
+  </g>
+</svg>

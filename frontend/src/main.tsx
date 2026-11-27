@@ -25,6 +25,13 @@ async function bootstrap() {
   if (demoMode) {
     const { ensureMocking } = await import('@/mocks/browser')
     await ensureMocking()
+  } else if ('serviceWorker' in navigator) {
+    const registrations = await navigator.serviceWorker.getRegistrations()
+    await Promise.all(
+      registrations
+        .filter((reg) => reg.active?.scriptURL.includes('mockServiceWorker.js'))
+        .map((reg) => reg.unregister()),
+    )
   }
   const router = makeRouter()
   root.render(<StrictMode><QueryClientProvider client={cache}>

@@ -36,7 +36,11 @@ export function StatisticsPage() {
     </SelectField></div>
     {result.isPending ? <Loading title="Chargement des statistiques…" /> :
       result.isError ? <ErrorPanel error={result.error} retry={() => { void result.refetch() }} /> : data && <>
-        {demoMode && data.alertThreshold !== null && <Notice>Le seuil d’alerte de {percent(data.alertThreshold)} est provisoire. Les absences justifiées sont détaillées et incluses dans le total des absences simulées.</Notice>}
+        {data.alertThreshold !== null && <Notice>
+          {demoMode
+            ? `Le seuil d’alerte de ${percent(data.alertThreshold)} est provisoire. Les absences justifiées sont détaillées et incluses dans le total des absences simulées.`
+            : `Seuil d’alerte d’absentéisme : ${percent(data.alertThreshold)}.`}
+        </Notice>}
         <Metrics totals={data.totals} />
         <ClassChart classes={data.classes} />
         <section className="panel">

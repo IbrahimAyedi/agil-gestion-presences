@@ -25,8 +25,11 @@ export interface WorkspaceContext {
 function navigation(user: User): NavItem[] {
   const items: NavItem[] = [{ to: '/', text: 'Tableau de bord', Icon: LayoutDashboard }]
   if (user.role === 'ADMIN') {
-    items.push({ to: '/classes', text: 'Classes', Icon: Layers3 }, { to: '/etudiants', text: 'Étudiants', Icon: UsersRound })
-    if (demoMode) items.push({ to: '/utilisateurs', text: 'Utilisateurs', Icon: ShieldCheck })
+    items.push(
+      { to: '/classes', text: 'Classes', Icon: Layers3 },
+      { to: '/etudiants', text: 'Étudiants', Icon: UsersRound },
+      { to: '/utilisateurs', text: 'Utilisateurs', Icon: ShieldCheck },
+    )
   }
   if (user.role === 'ENSEIGNANT') items.push({ to: '/classes', text: 'Mes classes', Icon: Layers3 })
   if (user.role === 'RESPONSABLE') items.push({ to: '/statistiques', text: 'Statistiques', Icon: BarChart3 })

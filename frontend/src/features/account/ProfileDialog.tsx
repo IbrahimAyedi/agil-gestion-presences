@@ -31,18 +31,16 @@ export function ProfileDialog({ user, close, logout }: { user: User; close: () =
     description="Informations du compte authentifié." pending={isSubmitting}>
     <div className="profile-card"><Avatar name={user.name} /><div><strong>{user.name}</strong><p>{user.email}</p></div></div>
     <dl className="profile-details"><dt>Rôle</dt><dd>{roleLabels[user.role]}</dd></dl>
-    {demoMode ? <>
-      <h3 className="profile-section-title">Sécurité du compte</h3>
-      <Notice>Changement de mot de passe provisoire, limité à la démonstration locale.</Notice>
-      {changed && <Notice tone="success">Le mot de passe de démonstration a été modifié.</Notice>}
-      <form className="form-stack" noValidate onSubmit={submit}>
-        <TextField label="Mot de passe actuel" type="password" autoComplete="current-password" error={errors.current?.message} {...form.register('current')} />
-        <TextField label="Nouveau mot de passe" type="password" autoComplete="new-password" error={errors.next?.message} {...form.register('next')} />
-        <TextField label="Confirmation" type="password" autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
-        <FormError>{errors.root?.message}</FormError>
-        <FormActions cancel={close} pending={isSubmitting} action="Modifier le mot de passe" />
-      </form>
-    </> : <Notice>Le changement de mot de passe sera disponible après validation du contrat réel.</Notice>}
+    <h3 className="profile-section-title">Sécurité du compte</h3>
+    {demoMode && <Notice>Changement de mot de passe provisoire, limité à la démonstration locale.</Notice>}
+    {changed && <Notice tone="success">{demoMode ? 'Le mot de passe de démonstration a été modifié.' : 'Le mot de passe a été modifié.'}</Notice>}
+    <form className="form-stack" noValidate onSubmit={submit}>
+      <TextField label="Mot de passe actuel" type="password" autoComplete="current-password" error={errors.current?.message} {...form.register('current')} />
+      <TextField label="Nouveau mot de passe" type="password" autoComplete="new-password" error={errors.next?.message} {...form.register('next')} />
+      <TextField label="Confirmation" type="password" autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
+      <FormError>{errors.root?.message}</FormError>
+      <FormActions cancel={close} pending={isSubmitting} action="Modifier le mot de passe" />
+    </form>
     <div className="profile-logout"><Button variant="secondary" onClick={logout} disabled={isSubmitting}>Se déconnecter</Button></div>
   </DialogShell>
 }

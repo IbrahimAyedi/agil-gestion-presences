@@ -25,6 +25,10 @@ export interface User {
   active: boolean
 }
 
+export interface CreatedUser extends User {
+  temporaryPassword?: string
+}
+
 export interface ClassGroup {
   id: string
   name: string

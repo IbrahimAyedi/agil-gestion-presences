@@ -1,7 +1,7 @@
 import { apiBaseUrl, demoMode } from './config'
 import { userResponseSchema } from './schemas'
 import type {
-  AttendanceSheet, AttendanceStatus, ClassDetail, ClassGroup, ClassInput, Enrollment,
+  AttendanceSheet, AttendanceStatus, ClassDetail, ClassGroup, ClassInput, CreatedUser, Enrollment,
   Session, SessionInput, Statistics, Student, StudentHistory, StudentInput, User, UserInput,
 } from './types'
 
@@ -34,6 +34,40 @@ interface RequestOptions {
   empty?: boolean
 }
 
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined' || !document.cookie) return null
+  const prefix = name + '='
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim()
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length))
+    }
+  }
+  return null
+}
+
+async function resolveCsrfToken(signal: AbortSignal): Promise<string | null> {
+  const existing = readCookie('XSRF-TOKEN')
+  if (existing) return existing
+  if (!apiBaseUrl) return null
+  try {
+    const response = await fetch(apiBaseUrl + '/auth/csrf', {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      signal,
+    })
+    const cookieToken = readCookie('XSRF-TOKEN')
+    if (cookieToken) return cookieToken
+    if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+      const payload = await response.json().catch(() => null) as { token?: unknown } | null
+      if (payload && typeof payload.token === 'string' && payload.token) return payload.token
+    }
+  } catch (error) {
+    if (signal.aborted) throw error
+  }
+  return null
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (!apiBaseUrl) throw new ApiError(0, 'Configurez l’adresse de l’API réelle avant de vous connecter.')
   if (demoMode && path.startsWith('/auth/')) {
@@ -44,15 +78,20 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       throw new ApiError(0, 'La simulation ne répond pas. Rechargez la page et vérifiez que les service workers sont autorisés.')
     }
   }
+  const method = options.method ?? 'GET'
   const headers = new Headers({ Accept: 'application/json' })
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
 
   const deadline = AbortSignal.timeout(15_000)
   const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline
   try {
+    if (!demoMode && method !== 'GET') {
+      const csrf = await resolveCsrfToken(signal)
+      if (csrf) headers.set('X-XSRF-TOKEN', csrf)
+    }
     const response = await fetch(apiBaseUrl + path, {
       credentials: 'include',
-      method: options.method ?? 'GET',
+      method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal,
@@ -130,7 +169,7 @@ export const api = {
   stats: (classId?: string, signal?: AbortSignal) =>
     request<Statistics>('/statistics' + (classId ? '?classId=' + id(classId) : ''), { signal }),
   users: (signal?: AbortSignal) => request<User[]>('/users', { signal }),
-  createUser: (body: UserInput) => request<User>('/users', { method: 'POST', body }),
+  createUser: (body: UserInput) => request<CreatedUser>('/users', { method: 'POST', body }),
   updateUser: (value: string, body: Partial<UserInput & { active: boolean }>) =>
     request<User>('/users/' + id(value), { method: 'PATCH', body }),
 }

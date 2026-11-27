@@ -47,7 +47,7 @@ export function Dashboard() {
       result.isError ? <ErrorPanel error={result.error} retry={() => { void result.refetch() }} /> : <>
         {role === 'RESPONSABLE' && <>
           <Metrics totals={result.data.totals} />
-          {demoMode && result.data.alertThreshold !== null && <Notice>Seuil d’alerte provisoire de {percent(result.data.alertThreshold)}.</Notice>}
+          {result.data.alertThreshold !== null && <Notice>Seuil d’alerte {demoMode ? 'provisoire ' : ''}de {percent(result.data.alertThreshold)}.</Notice>}
         </>}
         <div className="dashboard-panels">
           {role === 'RESPONSABLE' ? <ClassChart classes={result.data.classes} /> :
@@ -69,15 +69,15 @@ export function Dashboard() {
 function AdminMetrics() {
   const classes = useQuery({ queryKey: dashboardClasses, queryFn: ({ signal }) => api.classes(signal) })
   const students = useQuery({ queryKey: ['dashboard', 'students'], queryFn: ({ signal }) => api.students(signal) })
-  const users = useQuery({ queryKey: ['dashboard', 'users'], queryFn: ({ signal }) => api.users(signal), enabled: demoMode })
-  const failed = [classes, students, ...(demoMode ? [users] : [])].filter((query) => query.isError)
+  const users = useQuery({ queryKey: ['dashboard', 'users'], queryFn: ({ signal }) => api.users(signal) })
+  const failed = [classes, students, users].filter((query) => query.isError)
   return <>
     <div className="metric-grid admin-metrics" aria-label="Indicateurs administratifs">
       <Metric Icon={Layers3} label="Classes" value={classes.data?.length ?? '—'} note="Classes du référentiel" tone="ink" />
       <Metric Icon={GraduationCap} label="Étudiants" value={students.data?.length ?? '—'} note="Étudiants du référentiel" tone="ink" />
       <Metric Icon={ClipboardList} label="Inscriptions actives" value={classes.data?.reduce((sum, group) => sum + group.studentCount, 0) ?? '—'}
         note="Effectifs cumulés par classe" tone="ink" />
-      {demoMode && <Metric Icon={ShieldCheck} label="Comptes" value={users.data?.length ?? '—'} note="Comptes de démonstration" tone="ink" />}
+      <Metric Icon={ShieldCheck} label="Comptes" value={users.data?.length ?? '—'} note={demoMode ? 'Comptes de démonstration' : 'Comptes utilisateurs'} tone="ink" />
     </div>
     {failed.length > 0 && <Notice tone="error">Certains indicateurs administratifs n’ont pas pu être chargés.
       <Button variant="secondary" size="small" onClick={() => failed.forEach((query) => { void query.refetch() })}>Réessayer</Button>

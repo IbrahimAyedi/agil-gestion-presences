@@ -24,4 +24,36 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
         where a.student.id = :studentId and s.classGroup.id in :classIds
         order by s.sessionDate desc, s.startsAt desc""")
     List<AttendanceRecord> findHistory(@Param("studentId") UUID studentId, @Param("classIds") Collection<UUID> classIds);
+
+    /** Agrégats de présence par classe sur les séances clôturées. */
+    @Query("""
+        select s.classGroup.id as classId, a.status as status, a.justified as justified, count(a.id) as total
+        from AttendanceRecord a join a.session s
+        where s.classGroup.id in :classIds and s.status = com.agil.presences.session.SessionStatus.CLOTUREE
+        group by s.classGroup.id, a.status, a.justified""")
+    List<ClassAttendanceAggregate> aggregateClosedByClass(@Param("classIds") Collection<UUID> classIds);
+
+    /** Agrégats de présence par étudiant et classe sur les séances clôturées (tableau de bord RESPONSABLE). */
+    @Query("""
+        select a.student.id as studentId, s.classGroup.name as className, a.status as status,
+               a.justified as justified, count(a.id) as total
+        from AttendanceRecord a join a.session s
+        where s.classGroup.id in :classIds and s.status = com.agil.presences.session.SessionStatus.CLOTUREE
+        group by a.student.id, s.classGroup.name, a.status, a.justified""")
+    List<StudentAttendanceAggregate> aggregateClosedByStudent(@Param("classIds") Collection<UUID> classIds);
+
+    interface ClassAttendanceAggregate {
+        UUID getClassId();
+        AttendanceStatus getStatus();
+        boolean isJustified();
+        long getTotal();
+    }
+
+    interface StudentAttendanceAggregate {
+        UUID getStudentId();
+        String getClassName();
+        AttendanceStatus getStatus();
+        boolean isJustified();
+        long getTotal();
+    }
 }

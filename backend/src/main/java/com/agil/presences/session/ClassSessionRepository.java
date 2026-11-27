@@ -67,4 +67,16 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, UUID
         select count(s) > 0 from ClassSession s
         where s.classGroup.id in :classIds and :studentId member of s.rosterStudentIds""")
     boolean existsWithStudentInRoster(@Param("studentId") UUID studentId, @Param("classIds") Collection<UUID> classIds);
+
+    /** Nombre de séances clôturées par classe (statistiques). */
+    @Query("""
+        select s.classGroup.id as classId, count(s.id) as total from ClassSession s
+        where s.classGroup.id in :classIds and s.status = com.agil.presences.session.SessionStatus.CLOTUREE
+        group by s.classGroup.id""")
+    List<ClassClosedSessionCount> countClosedSessionsByClass(@Param("classIds") Collection<UUID> classIds);
+
+    interface ClassClosedSessionCount {
+        UUID getClassId();
+        long getTotal();
+    }
 }

@@ -1,5 +1,6 @@
 package com.agil.presences.config;
 
+import com.agil.presences.common.security.ActiveUserSessionFilter;
 import com.agil.presences.common.web.ApiError;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
@@ -7,11 +8,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -22,13 +31,11 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Socle de sécurité : session serveur par cookie (le frontend utilise {@code credentials: 'include'}),
+ * Socle de sécurité : session serveur par cookie ({@code AGIL_SESSION}, le frontend utilise {@code credentials: 'include'}),
  * tout est protégé par défaut, erreurs 401/403 au format {@link ApiError}.
- * Les endpoints d'authentification seront ouverts à l'étape « Authentification et autorisations ».
  *
- * <p>CSRF : désactivé car le frontend n'envoie pas de jeton. Protection assurée par le cookie
- * {@code SameSite=Lax}, une liste blanche CORS stricte et des écritures en JSON uniquement
- * (voir docs/backend/DECISIONS.md, D-05).
+ * <p>CSRF : protection SPA activée par cookie {@code XSRF-TOKEN} (lisible par le client) et en-tête
+ * {@code X-XSRF-TOKEN}, complétée par {@code SameSite=Lax} et une liste blanche CORS stricte.
  */
 @Configuration
 @EnableWebSecurity
@@ -37,19 +44,56 @@ public class SecurityConfig {
     static final String UNAUTHENTICATED = "Votre session a expiré. Reconnectez-vous.";
     static final String FORBIDDEN = "Vous n’avez pas accès à cette ressource.";
 
+    /**
+     * Désactive l'auto-configuration d'un utilisateur en mémoire par défaut ({@code UserDetailsServiceAutoConfiguration}) :
+     * l'authentification passe exclusivement par {@code AuthController} / {@code AuthService}.
+     */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper mapper) throws Exception {
+    AuthenticationManager authenticationManager() {
+        return authentication -> {
+            throw new AuthenticationServiceException("Authentification directe non supportée.");
+        };
+    }
+
+    @Bean
+    SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    CsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookiePath("/");
+        return repository;
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectMapper mapper,
+            SecurityContextRepository securityContextRepository,
+            CsrfTokenRepository csrfTokenRepository,
+            ActiveUserSessionFilter activeUserSessionFilter) throws Exception {
+        CsrfTokenRequestAttributeHandler requestHandler = new CsrfTokenRequestAttributeHandler();
+        requestHandler.setCsrfRequestAttributeName(null);
+
         http
-            .csrf(AbstractHttpConfigurer::disable)
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(csrfTokenRepository)
+                .csrfTokenRequestHandler(requestHandler))
             .cors(cors -> {})
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
             .requestCache(AbstractHttpConfigurer::disable)
+            .securityContext(sc -> sc.securityContextRepository(securityContextRepository))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+            .addFilterAfter(activeUserSessionFilter, SecurityContextHolderFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll()
+                .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/logout").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, ex) ->
@@ -64,7 +108,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(properties.allowedOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Content-Type", "Accept"));
+        config.setAllowedHeaders(List.of("Content-Type", "Accept", "X-XSRF-TOKEN"));
         config.setAllowCredentials(true);
         config.setMaxAge(Duration.ofHours(1));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

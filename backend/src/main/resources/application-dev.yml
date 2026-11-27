@@ -1,0 +1,13 @@
+# Profil de développement local : PostgreSQL lancé par Docker Compose (backend/compose.yaml).
+# Les identifiants viennent de backend/.env (non versionné) ou des variables d'environnement.
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:5432}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+
+logging:
+  level:
+    com.agil.presences: DEBUG

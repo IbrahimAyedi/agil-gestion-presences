@@ -1,0 +1,15 @@
+# Profil de test : la source de données est fournie par Testcontainers (@ServiceConnection).
+# Aucun identifiant n'est nécessaire ici.
+spring:
+  flyway:
+    clean-disabled: true
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true   # permet aux tests de compter les requêtes SQL (détection N+1)
+
+logging:
+  level:
+    root: WARN
+    com.agil.presences: INFO
+    org.testcontainers: INFO
